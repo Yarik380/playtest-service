@@ -1,0 +1,6 @@
+﻿competitor,item,min,max,currency,url,min_rub,max_rub,checked_date
+PlaytestCloud,выплата тестеру за 15 мин,5.0,9.0,USD,https://players.playtestcloud.com/article/118-how-much-money-will-i-earn,403.0,725.0,2026-11-06
+PlaytestCloud,"подписка студии в месяц, от",299.0,299.0,USD,https://sourceforge.net/software/playtesting/saas/,24087.0,24087.0,2026-11-06
+Game Tester,"цена за одного тестера, от",8.5,8.5,USD,https://sourceforge.net/software/playtesting/saas/,685.0,685.0,2026-11-06
+Платформы удалённых тестов,"цена для студии за 15 мин, от",39.0,39.0,USD,https://gamesuserresearch.com/top-remote-playtest-platforms-for-unmoderated-testing/,3142.0,3142.0,2026-11-06
+Классический плейтест AAA/AA,затраты на тестера в час,15.0,30.0,USD,https://blog.webflow.xsolla.com/blog/improve-your-game-by-playtesting-in-the-cloud,1208.0,2417.0,2026-11-06
