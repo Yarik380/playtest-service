@@ -33,7 +33,7 @@
 ```bash
 pip install -r requirements.txt
 python scripts/generate_data.py                           # реальные таблицы и опросы, несколько секунд
-python scripts/collect_steam.py --sample 1500             # реальные данные Steam, около часа
+python scripts/collect_steam.py --sample 1500             # реальные данные Steam, около 40 минут
 ```
 
 `collect_steam.py` кэширует ответы в `data/cache/`. Если сбор оборвался, запустите его снова: он продолжит с того же места.

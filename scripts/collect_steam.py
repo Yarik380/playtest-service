@@ -2,10 +2,11 @@
 Сбор реальных данных об инди-играх в Steam.
 
 Что делает:
-  1. Берёт список игр с тегом Indie из SteamSpy.
+  1. Берёт список игр с тегом Indie из SteamSpy. В нём уже есть число
+     положительных и отрицательных отзывов и оценка числа владельцев.
   2. Случайно выбирает часть из них и для каждой запрашивает карточку
      в Steam Store API (дата выхода, жанры, цена, есть ли демо, есть ли русский язык).
-  3. Для игр, вышедших в нужные годы, запрашивает сводку отзывов.
+  3. Оставляет игры, вышедшие в нужные годы.
 
 Результат: data/steam_indie_games.csv
 
@@ -13,7 +14,7 @@
     python scripts/collect_steam.py --sample 1500 --years 2024 2025 2026
 
 Скрипт работает долго (Steam ограничивает частоту запросов): на 1500 игр
-уходит около часа. Ответы кэшируются в data/cache/, поэтому при обрыве
+уходит около 40 минут. Ответы кэшируются в data/cache/, поэтому при обрыве
 можно просто запустить скрипт снова — он продолжит с того же места.
 """
 
@@ -34,7 +35,6 @@ CACHE = DATA / "cache"
 
 STEAMSPY_TAG_URL = "https://steamspy.com/api.php?request=tag&tag=Indie"
 APPDETAILS_URL = "https://store.steampowered.com/api/appdetails"
-REVIEWS_URL = "https://store.steampowered.com/appreviews/{appid}"
 
 EARLY_ACCESS_GENRE_ID = "70"
 DELAY_SEC = 1.6  # Steam допускает примерно 200 запросов за 5 минут
@@ -83,14 +83,22 @@ def parse_release_date(text: str) -> date | None:
     return None
 
 
-def parse_game(appid: int, details: dict, reviews: dict | None) -> dict:
+def parse_owners(text: str) -> tuple[int | None, int | None]:
+    """SteamSpy отдаёт владельцев диапазоном: '20,000 .. 50,000'."""
+    numbers = [int(n.replace(",", "")) for n in re.findall(r"[\d,]+", text or "") if n.strip(",")]
+    return (numbers[0], numbers[1]) if len(numbers) == 2 else (None, None)
+
+
+def parse_game(appid: int, details: dict, spy: dict) -> dict:
     release = details.get("release_date", {})
     released = parse_release_date(release.get("date", ""))
     genres = [g["description"] for g in details.get("genres", [])]
     genre_ids = [str(g["id"]) for g in details.get("genres", [])]
     languages = re.sub(r"<[^>]+>", "", details.get("supported_languages", ""))
     price = details.get("price_overview") or {}
-    summary = (reviews or {}).get("query_summary", {})
+    positive = int(spy.get("positive") or 0)
+    negative = int(spy.get("negative") or 0)
+    owners_min, owners_max = parse_owners(spy.get("owners", ""))
 
     return {
         "appid": appid,
@@ -105,10 +113,11 @@ def parse_game(appid: int, details: dict, reviews: dict | None) -> dict:
         "price_usd": price.get("initial", 0) / 100 if price else 0.0,
         "has_demo": bool(details.get("demos")),
         "supports_russian": "Russian" in languages,
-        "total_reviews": summary.get("total_reviews"),
-        "positive_reviews": summary.get("total_positive"),
-        "negative_reviews": summary.get("total_negative"),
-        "review_score_desc": summary.get("review_score_desc"),
+        "total_reviews": positive + negative,
+        "positive_reviews": positive,
+        "negative_reviews": negative,
+        "owners_min": owners_min,
+        "owners_max": owners_max,
         "collected_at": date.today().isoformat(),
     }
 
@@ -137,6 +146,8 @@ def main() -> None:
 
     rows = []
     for i, appid in enumerate(sample, 1):
+        if i % 50 == 0:
+            print(f"  проверено {i}/{len(sample)}, подходящих игр: {len(rows)}", flush=True)
         payload = client.get_json(f"app_{appid}", APPDETAILS_URL,
                                   {"appids": appid, "l": "english", "cc": "us"})
         entry = (payload or {}).get(str(appid), {})
@@ -149,12 +160,7 @@ def main() -> None:
         if not released or released.year not in args.years:
             continue
 
-        reviews = client.get_json(f"reviews_{appid}", REVIEWS_URL.format(appid=appid),
-                                  {"json": 1, "language": "all", "purchase_type": "all",
-                                   "num_per_page": 0, "filter": "all"})
-        rows.append(parse_game(appid, details, reviews))
-        if i % 50 == 0:
-            print(f"  проверено {i}/{len(sample)}, подходящих игр: {len(rows)}")
+        rows.append(parse_game(appid, details, tag_data.get(str(appid), {})))
 
     df = pd.DataFrame(rows)
     out = DATA / "steam_indie_games.csv"
