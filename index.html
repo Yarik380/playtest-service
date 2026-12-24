@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Пробный запуск · Плейтесты</title>
-{% include "style.html" %}
+<link rel="stylesheet" href="/static/style.css">
 {% macro hidden(g=None) %}<input type="hidden" name="csrf" value="{{token}}">{% if g %}<input type="hidden" name="game" value="{{g.id}}">{% endif %}{% endmacro %}
 <header><b>▶ ПРОБНЫЙ ЗАПУСК</b>
 {% if user %}<div class="row">{{user.name}} · {% if user.role=='tester' %}Рейтинг {{user.points}} · {{200*user.points}} ₽ (демо){% else %}Разработчик{% endif %}

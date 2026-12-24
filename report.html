@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Отчёты · {{game.title}}</title>
-{% include "style.html" %}
+<link rel="stylesheet" href="/static/style.css">
 <header><a href="/?mine=true">← Мои тесты</a><a href="/exports/{{game.id}}">Скачать отзывы в CSV ↓</a></header>
 <section><small>ОТЧЁТ РАЗРАБОТЧИКА · {{game.platform}}</small><h1>{{game.title}}</h1>
 Записались {{stats.joined}} из {{game.slots}} · Свободно {{stats.free}} · Без отзыва {{stats.waiting}}</section>

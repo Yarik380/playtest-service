@@ -10,13 +10,15 @@ from urllib.parse import urlparse
 import bcrypt
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
-from storage import database, templates
+from fastapi.staticfiles import StaticFiles
+from storage import database, templates, root
 from reports import router, portfolio
 from starlette.middleware.sessions import SessionMiddleware
 
 platforms = ("ПК", "Android", "iOS", "Браузер")
 
 app = FastAPI(title="Пробный запуск")
+app.mount("/static", StaticFiles(directory=root / "static"), name="static")
 app.add_middleware(
     SessionMiddleware,
     secret_key=os.getenv("SECRET_KEY") or secrets.token_hex(),
