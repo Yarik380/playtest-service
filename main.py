@@ -17,7 +17,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 platforms = ("ПК", "Android", "iOS", "Браузер")
 
-app = FastAPI(title="Пробный запуск")
+app = FastAPI(title="SpawnPoint")
 app.mount("/static", StaticFiles(directory=root / "static"), name="static")
 app.add_middleware(
     SessionMiddleware,

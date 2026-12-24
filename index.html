@@ -1,8 +1,8 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Пробный запуск · Плейтесты</title>
+<title>SpawnPoint · Плейтесты</title>
 <link rel="stylesheet" href="/static/style.css">
 {% macro hidden(g=None) %}<input type="hidden" name="csrf" value="{{token}}">{% if g %}<input type="hidden" name="game" value="{{g.id}}">{% endif %}{% endmacro %}
-<header><b>▶ ПРОБНЫЙ ЗАПУСК</b>
+<header><b>▶ SpawnPoint</b>
 {% if user %}<div class="row">{{user.name}} · {% if user.role=='tester' %}Рейтинг {{user.points}} · {{200*user.points}} ₽ (демо){% else %}Разработчик{% endif %}
 <form method="post" action="/logout">{{hidden()}}<button>Выйти</button></form></div>{% endif %}</header>
 {% if message %}<aside role="status">{{message}}</aside>{% endif %}
