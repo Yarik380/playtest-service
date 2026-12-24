@@ -1,4 +1,7 @@
-numpy
-pandas
-matplotlib
-requests
+fastapi
+uvicorn
+jinja2
+python-multipart
+itsdangerous
+bcrypt
+httpx

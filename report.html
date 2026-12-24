@@ -1,0 +1,28 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отчёты · {{game.title}}</title>
+{% include "style.html" %}
+<header><a href="/?mine=true">← Мои тесты</a><a href="/exports/{{game.id}}">Скачать отзывы в CSV ↓</a></header>
+<section><small>ОТЧЁТ РАЗРАБОТЧИКА · {{game.platform}}</small><h1>{{game.title}}</h1>
+Записались {{stats.joined}} из {{game.slots}} · Свободно {{stats.free}} · Без отзыва {{stats.waiting}}</section>
+<div class="grid">
+<article><b>Готовность отчётов</b>
+<h2>{{stats.answered}} из {{stats.joined}}</h2>
+{% if stats.joined %}Отправили отзыв {{stats.completion}}% участников{% else %}Ожидаем первых участников{% endif %}
+<p>На проверке {{stats.pending}} · Принято {{stats.accepted}}</p></article>
+<article><b>Бюджет · демо</b><h2>{{stats.cost}} ₽ из {{stats.limit}} ₽</h2>
+Игрокам {{stats.payout}} ₽ · Комиссия {{stats.fee}} ₽<p>Учитываются только принятые отчёты.</p></article>
+<article><b>Оценки участников</b>
+{% if stats.answered %}<p>Средняя {{stats.mean}} · Медиана {{stats.median}}</p>
+{% for score,n,pct in stats.distribution %}<div>{{score}} ★ <progress value="{{pct}}" max="100"></progress> {{n}}</div>{% endfor %}
+<p>Поставили 4 или 5 баллов · {{stats.high}}%</p>{% else %}<p>Оценок пока нет.</p>{% endif %}</article></div>
+<article><b>Отзывы об игре того же жанра · SteamSpy</b>
+<p>Выберите игру из списка по названию или введите числовой Steam AppID, например 620 для Portal 2.</p>
+<form><input aria-label="Steam AppID" list="games" name="appid" value="{{appid or ''}}" required pattern="[0-9]+" placeholder="Steam AppID">
+<datalist id="games">{% for row in choices %}<option value="{{row.appid}}">{{row.name}}</option>{% endfor %}</datalist>
+<button>Загрузить статистику</button></form>
+{% if reference %}<h2>{{reference.name}}</h2>
+<p>{{reference.positive}} положительных · {{reference.negative}} отрицательных · Всего {{reference.total}}</p>
+{% if reference.total %}Положительных {{reference.share}}%{% endif %}
+<p><small>{{reference.origin}}</small></p>
+{% elif appid %}<p>Нет данных. Проверьте AppID или выберите игру из списка.</p>{% endif %}
+<small>Выбирайте аналог самостоятельно. Рекомендации покупателей Steam и оценки участников теста измеряют разные вещи. Напрямую сравнивать проценты нельзя.</small></article></html>

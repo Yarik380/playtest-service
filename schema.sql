@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS users(
+ id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, password BLOB NOT NULL,
+ role TEXT NOT NULL CHECK(role IN ('dev','tester'))
+);
+CREATE TABLE IF NOT EXISTS games(
+ id INTEGER PRIMARY KEY, owner INTEGER NOT NULL REFERENCES users(id),
+ title TEXT NOT NULL, genre TEXT NOT NULL, task TEXT NOT NULL, url TEXT NOT NULL,
+ slots INTEGER NOT NULL CHECK(slots BETWEEN 1 AND 100), platform TEXT NOT NULL, deadline TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS entries(
+ game INTEGER REFERENCES games(id), tester INTEGER REFERENCES users(id),
+ score INTEGER CHECK(score BETWEEN 1 AND 5), liked TEXT, issue TEXT,
+ rewarded INTEGER DEFAULT 0 CHECK(rewarded IN (0,1)), PRIMARY KEY(game,tester)
+);

@@ -1,0 +1,53 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пробный запуск · Плейтесты</title>
+{% include "style.html" %}
+{% macro hidden(g=None) %}<input type="hidden" name="csrf" value="{{token}}">{% if g %}<input type="hidden" name="game" value="{{g.id}}">{% endif %}{% endmacro %}
+<header><b>▶ ПРОБНЫЙ ЗАПУСК</b>
+{% if user %}<div class="row">{{user.name}} · {% if user.role=='tester' %}Рейтинг {{user.points}} · {{200*user.points}} ₽ (демо){% else %}Разработчик{% endif %}
+<form method="post" action="/logout">{{hidden()}}<button>Выйти</button></form></div>{% endif %}</header>
+{% if message %}<aside role="status">{{message}}</aside>{% endif %}
+{% if not user %}
+<section><small>ПЛЕЙТЕСТЫ ИНДИ-ИГР</small><h1>До релиза есть время.</h1>Покажите игру первым игрокам или помогите команде найти слабые места.</section>
+<div class="grid">
+{% for action,title in [('register','Создать профиль'),('login','Войти')] %}
+<details {{'open' if action=='login'}}><summary>{{title}}</summary>
+<form method="post" action="/{{action}}">{{hidden()}}
+<label>Логин<input name="name" maxlength="32" required></label>
+<label>Пароль<input type="password" name="password" minlength="8" required></label>
+{% if action=='register' %}<label>Роль<select name="role"><option value="tester">Тестировщик</option><option value="dev">Разработчик</option></select></label>{% endif %}
+<button>{{title}}</button></form></details>{% endfor %}</div>
+{% elif user.role=='dev' %}
+{% if summary %}<section><small>ВСЕ МОИ НАБОРЫ · ДЕМО</small><h2>Принято {{summary.accepted}} из {{summary.submitted}} отчётов · На проверке {{summary.waiting}}</h2>Открыто наборов {{summary.active}} из {{summary.games}} · Доступно мест {{summary.available}} · Записей {{summary.signed}} из {{summary.capacity}}<p>Расходы {{summary.cost}} ₽ из {{summary.budget}} ₽ · Включая комиссию {{summary.commission}} ₽</p></section>{% endif %}
+<details><summary>＋ Открыть набор</summary><form method="post" action="/publish">{{hidden()}}
+<label>Название игры<input name="title" maxlength="120" required></label>
+<label>Жанр<input name="genre" maxlength="35" required></label>
+<label>Страница сборки<input type="url" name="url" placeholder="https://" required></label>
+<label>Что проверить<textarea name="task" required maxlength="900"></textarea></label>
+<label>Число мест<input type="number" min="1" max="100" name="slots" value="5" required></label>
+<label>Платформа<select name="platform">{% for x in platforms %}<option>{{x}}</option>{% endfor %}</select></label>
+<label>Последний день записи<input type="date" name="deadline" required min="{{today}}" value="{{default_date}}"></label>
+<p>Демо · 250 ₽ за принятый отчёт, включая комиссию 50 ₽.</p>
+<button>Опубликовать</button></form></details>{% endif %}
+<nav><a href="/">Все тесты</a>{% if user %}<a href="/?mine=true">Мои тесты</a>{% endif %}
+<form><input type="hidden" name="mine" value="{{mine|lower}}"><select name="genre" aria-label="Жанр"><option value="">Все жанры</option>{% for x in genres %}<option {{'selected' if genre==x}}>{{x}}</option>{% endfor %}</select><select name="platform" aria-label="Платформа"><option value="">Все платформы</option>{% for x in platforms %}<option {{'selected' if platform==x}}>{{x}}</option>{% endfor %}</select> <button>Показать</button></form></nav>
+<div class="grid">
+{% for g in games %}
+<article><div class="row"><b>{{g.genre}}</b><small>{{g.taken}} из {{g.slots}} мест занято</small></div>
+<h2>{{g.title}}</h2><small>Автор · {{g.name}}</small><p>{{g.task}}</p><p>{{g.platform}} · запись до {{g.deadline}} · 200 ₽ за принятый отчёт (демо)</p>
+{% if user and g.owner==user.id %}
+<details><summary>Управление набором</summary><form method="post" action="/limits">{{hidden(g)}}<label>Места<input type="number" min="1" max="100" name="slots" value="{{g.slots}}" required></label><label>Последний день записи<input type="date" min="{{today}}" name="deadline" value="{{g.deadline}}" required></label><button>Сохранить</button></form><form method="post" action="/toggle">{{hidden(g)}}<button>{{"Возобновить" if g.paused else "Приостановить"}} запись</button></form></details>
+<p><a href="/reports/{{g.id}}">Статистика, SteamSpy и CSV ↗</a></p>{% set items=reports|selectattr('game','equalto',g.id)|list %}
+<b>Отзывов {{items|length}}{% if items %} · Средняя оценка {{(items|sum(attribute='score') / items|length)|round(1)}} / 5{% endif %}</b>
+{% set n=items|sum(attribute='rewarded') %}
+<p>Принято {{n}} · Стоимость {{250*n}} ₽, из них комиссия {{50*n}} ₽ (демо)</p>
+{% for r in items %}<hr>{{r.name}} · {{r.score}} / 5<p>Понравилось — {{r.liked}}</p><p>Требует внимания — {{r.issue}}</p>
+{% if r.rewarded %}Отчёт принят{% else %}<form method="post" action="/reward">{{hidden(g)}}<input type="hidden" name="tester" value="{{r.tester}}"><button>Принять отчёт</button></form>{% endif %}{% endfor %}
+{% elif user and user.role=='tester' %}
+{% if g.score %}Оценка {{g.score}} / 5 · {{'Отчёт принят' if g.rewarded else 'Отзыв отправлен'}}
+{% elif g.tester %}<a href="{{g.url}}" target="_blank" rel="noopener noreferrer">Открыть страницу игры ↗</a>
+<form method="post" action="/review">{{hidden(g)}}<label>Оценка от 1 до 5<input name="score" type="number" min="1" max="5" required></label>
+<label>Что понравилось<textarea name="liked" required maxlength="600"></textarea></label>
+<label>Где возникли трудности<textarea name="issue" required maxlength="600"></textarea></label>
+<button>Отправить отзыв</button></form>
+<form method="post" action="/leave">{{hidden(g)}}<button>Отменить запись</button></form>{% elif g.paused %}Набор приостановлен{% elif g.deadline < today %}Запись закрыта{% elif g.taken<g.slots %}<form method="post" action="/join">{{hidden(g)}}<button>Записаться</button></form>{% else %}Мест нет{% endif %}{% endif %}</article>
+{% else %}<aside>По этому фильтру пока нет тестов. Разработчик может открыть набор в своём профиле.</aside>{% endfor %}</div></html>
