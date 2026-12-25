@@ -1,28 +1,96 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Отчёты · {{game.title}}</title>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Статистика: {{ game.title }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/style.css">
-<header><a href="/?mine=true">← Мои тесты</a><a href="/exports/{{game.id}}">Скачать отзывы в CSV ↓</a></header>
-<section><small>ОТЧЁТ РАЗРАБОТЧИКА · {{game.platform}}</small><h1>{{game.title}}</h1>
-Записались {{stats.joined}} из {{game.slots}} · Свободно {{stats.free}} · Без отзыва {{stats.waiting}}</section>
-<div class="grid">
-<article><b>Готовность отчётов</b>
-<h2>{{stats.answered}} из {{stats.joined}}</h2>
-{% if stats.joined %}Отправили отзыв {{stats.completion}}% участников{% else %}Ожидаем первых участников{% endif %}
-<p>На проверке {{stats.pending}} · Принято {{stats.accepted}}</p></article>
-<article><b>Бюджет · демо</b><h2>{{stats.cost}} ₽ из {{stats.limit}} ₽</h2>
-Игрокам {{stats.payout}} ₽ · Комиссия {{stats.fee}} ₽<p>Учитываются только принятые отчёты.</p></article>
-<article><b>Оценки участников</b>
-{% if stats.answered %}<p>Средняя {{stats.mean}} · Медиана {{stats.median}}</p>
-{% for score,n,pct in stats.distribution %}<div>{{score}} ★ <progress value="{{pct}}" max="100"></progress> {{n}}</div>{% endfor %}
-<p>Поставили 4 или 5 баллов · {{stats.high}}%</p>{% else %}<p>Оценок пока нет.</p>{% endif %}</article></div>
-<article><b>Отзывы об игре того же жанра · SteamSpy</b>
-<p>Выберите игру из списка по названию или введите числовой Steam AppID, например 620 для Portal 2.</p>
-<form><input aria-label="Steam AppID" list="games" name="appid" value="{{appid or ''}}" required pattern="[0-9]+" placeholder="Steam AppID">
-<datalist id="games">{% for row in choices %}<option value="{{row.appid}}">{{row.name}}</option>{% endfor %}</datalist>
-<button>Загрузить статистику</button></form>
-{% if reference %}<h2>{{reference.name}}</h2>
-<p>{{reference.positive}} положительных · {{reference.negative}} отрицательных · Всего {{reference.total}}</p>
-{% if reference.total %}Положительных {{reference.share}}%{% endif %}
-<p><small>{{reference.origin}}</small></p>
-{% elif appid %}<p>Нет данных. Проверьте AppID или выберите игру из списка.</p>{% endif %}
-<small>Выбирайте аналог самостоятельно. Рекомендации покупателей Steam и оценки участников теста измеряют разные вещи. Напрямую сравнивать проценты нельзя.</small></article></html>
+</head>
+<body>
+<header class="header">
+<div class="container">
+<a class="logo" href="/">SpawnPoint</a>
+<nav>
+<a href="/">Все тесты</a>
+<a href="/?mine=true">Мои тесты</a>
+</nav>
+</div>
+</header>
+
+<div class="container layout">
+<main>
+<p class="path"><a href="/?mine=true">Мои тесты</a> / {{ game.title }}</p>
+<h1>{{ game.title }}</h1>
+<p class="note">{{ game.genre }}, {{ game.platform }}</p>
+
+<h2>Оценки</h2>
+{% if stats.answered %}
+<div class="scores">
+<p class="mean"><b>{{ stats.mean }}</b>средняя<br>медиана {{ stats.median }}</p>
+<div>
+{% for score, n, pct in stats.distribution %}
+<div class="bar"><span>{{ score }} ★</span><progress value="{{ pct }}" max="100" aria-label="Доля оценки {{ score }}"></progress><span>{{ n }}</span></div>
+{% endfor %}
+</div>
+</div>
+<p>Оценку 4 или 5 поставили {{ stats.high }}% участников.</p>
+{% else %}
+<p>Оценок пока нет.</p>
+{% endif %}
+
+<section class="steam">
+<h2>Отзывы о похожей игре в Steam</h2>
+<p>Начните вводить название и выберите игру из списка или укажите её номер в Steam (AppID), например 620 для Portal 2.</p>
+<form class="filter">
+<input name="appid" list="games" value="{{ appid or '' }}" pattern="[0-9]+" placeholder="Steam AppID" aria-label="Steam AppID" required>
+<datalist id="games">{% for row in choices %}<option value="{{ row.appid }}">{{ row.name }}</option>{% endfor %}</datalist>
+<button>Показать</button>
+</form>
+{% if reference %}
+<h3>{{ reference.name }}</h3>
+<dl>
+<div><dt>Положительных</dt><dd>{{ reference.positive }}{% if reference.total %} ({{ reference.share }}%){% endif %}</dd></div>
+<div><dt>Отрицательных</dt><dd>{{ reference.negative }}</dd></div>
+<div><dt>Всего</dt><dd>{{ reference.total }}</dd></div>
+</dl>
+<p class="note">Источник: {{ reference.origin }}</p>
+{% elif appid %}
+<p>Нет данных. Проверьте AppID или выберите игру из списка.</p>
+{% endif %}
+<p class="note">Отзывы покупателей в Steam и оценки тестировщиков измеряют разное, поэтому сравнивать проценты напрямую нельзя.</p>
+</section>
+</main>
+
+<aside>
+<section>
+<h2>Участники</h2>
+<dl>
+<div><dt>Записались</dt><dd>{{ stats.joined }} из {{ game.slots }}</dd></div>
+<div><dt>Свободно мест</dt><dd>{{ stats.free }}</dd></div>
+<div><dt>Прислали отзыв</dt><dd>{{ stats.answered }}{% if stats.joined %} ({{ stats.completion }}%){% endif %}</dd></div>
+<div><dt>Без отзыва</dt><dd>{{ stats.waiting }}</dd></div>
+<div><dt>На проверке</dt><dd>{{ stats.pending }}</dd></div>
+<div><dt>Принято</dt><dd>{{ stats.accepted }}</dd></div>
+</dl>
+<a class="button wide" href="/exports/{{ game.id }}">Скачать CSV</a>
+</section>
+<section>
+<h2>Бюджет (демо)</h2>
+<p class="price"><span>Потрачено из {{ stats.limit }} ₽</span>{{ stats.cost }} ₽</p>
+<dl>
+<div><dt>Игрокам</dt><dd>{{ stats.payout }} ₽</dd></div>
+<div><dt>Комиссия</dt><dd>{{ stats.fee }} ₽</dd></div>
+</dl>
+<p class="note">Считаются только принятые отчёты.</p>
+</section>
+</aside>
+</div>
+
+<footer class="footer">
+<div class="container">Учебный проект. Выплаты демонстрационные, настоящие деньги не переводятся.</div>
+</footer>
+</body>
+</html>
